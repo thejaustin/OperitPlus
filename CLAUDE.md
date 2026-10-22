@@ -101,7 +101,8 @@ committing.
 - Changelog/release notes: user-facing only. No dev-env, AI-tool, or PRoot/Termux details.
 - Fork versioning: never bump the base version to match upstream without merging all of upstream. Patch
   builds use `-p<N>`.
-- GitHub replies to collaborators are in the user's voice (first-person, honest, "(the human)" sign-off).
-  Draft them and ask before posting.
+- GitHub replies to other users: **ask first** whether the user wants to write it themselves. If they
+  want an AI reply, write it as the agent with the Claude co-developed badge, never signed "(the human)".
+  Never post without approval.
 - Advisor checkpoints: before locking a multi-file plan, when the same error recurs twice, and before
   committing/declaring done.
