@@ -2,8 +2,10 @@
 
 Fork of [AAswordman/Operit](https://github.com/AAswordman/Operit) (LGPL-3.0), an on-device Android AI agent.
 Fork: github.com/thejaustin/OperitPlus. Focus: **localization**, meaning hardcoded Chinese in the app and
-automated translation of the mostly Chinese plugin/market ecosystem. Started at the suggestion of
-@BuddhaDiedLaughing (ShizukuPlus#628), who offered to collaborate and test on an S24.
+automated translation of the mostly Chinese plugin/market ecosystem. Requested repeatedly by
+@BuddhaDiedLaughing: first on ShizukuPlus#488 (2026-09-20, "a polished Operit fork with better English
+localization"), again on #628 (2026-10-21, adding automated plugin translation). They offered to
+collaborate and test on an S24. **English comes first**, then other locales.
 
 Read `AI_DEVLOG.md` at session start and update it before ending a session.
 Upstream's `AGENTS.md` (Chinese) is binding too. Its rules are restated in English below. **Never edit
