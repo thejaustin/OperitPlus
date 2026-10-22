@@ -19,9 +19,15 @@ upstream's `AGENTS.md`**, because every sync would conflict.
 - Most localization work (adding `en` to plugin metadata, filling `values-*` gaps, extracting hardcoded
   strings) is upstreamable. **Default to an upstream PR branch.** Only keep a change fork-only when
   upstream wouldn't want it.
-- Cut PR branches with `bash scripts/dev/pr-branch.sh feat/short-name`. It enforces upstream's naming
-  and bases on `upstream/dev`. Upstream PRs target **`dev`**, not `main`, and use their PR template.
-  Don't put agent/model/person names in branch names (upstream rule).
+- Cut PR branches with `bash scripts/dev/pr-branch.sh feat/short-name`. It creates a **git worktree** at
+  `~/projects/OperitPlus-wt/feat-short-name` from `upstream/dev` and enforces upstream's naming. Upstream
+  PRs target **`dev`**, not `main`, and use their PR template. Don't put agent/model/person names in
+  branch names (upstream rule).
+- **Never `git switch` the main checkout to a PR branch.** Fork-only files don't exist on `upstream/dev`,
+  so switching deletes CLAUDE.md, the hook, and `scripts/dev/` from the working tree. Use the worktree,
+  and run the checker there as `bash ~/projects/OperitPlus/scripts/dev/check.sh` (it checks the cwd's repo).
+- Each worktree is ~150 MB and disk is tight. Remove it once the PR merges:
+  `git worktree remove ../OperitPlus-wt/<dir> && git branch -d <name>`.
 - Never cut a PR branch from fork `main`, or fork tooling leaks into the PR.
 - Sync with `bash scripts/dev/sync-upstream.sh`. It merges and never rebases fork `main`.
 - `CLAUDE.md` and `.claude` are in upstream's `.gitignore`. On fork `main` they are tracked via

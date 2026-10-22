@@ -6,7 +6,7 @@
 - Forked AAswordman/Operit to thejaustin/OperitPlus. Cloned blobless to `~/projects/OperitPlus`, with
   `upstream` remote and `upstream/main` + `upstream/dev` fetched. Base: upstream `main` @ v1.12.2.
 - Added fork foundation on `main`: `CLAUDE.md`, this log, `scripts/dev/{check.sh,check_i18n.py,
-  sync-upstream.sh,pr-branch.sh}`, and a `.claude/settings.json` PostToolUse hook that runs `check.sh`.
+  sync-upstream.sh,pr-branch.sh}` (PR branches as worktrees off upstream/dev), and a `.claude/settings.json` PostToolUse hook that runs `check.sh`.
 
 **Baseline measurements** (`bash scripts/dev/check.sh`, plus rg)
 - strings.xml coverage vs zh `values/` (7717 keys): en 99.9%, es/ms/ro 97.9%, id/ko/pt-BR 96.9%,

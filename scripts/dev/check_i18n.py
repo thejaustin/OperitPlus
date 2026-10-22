@@ -21,6 +21,7 @@ Exit code is non-zero only on hard errors (unparseable Hjson/XML, duplicate keys
 Coverage gaps are reported but never fail the run.
 """
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -30,7 +31,10 @@ try:
 except ModuleNotFoundError:
     sys.exit("missing python package: pip install --user hjson")
 
-ROOT = Path(__file__).resolve().parents[2]
+# Check the worktree we're run from (fork main or an upstream-PR worktree),
+# not the one this script lives in.
+ROOT = Path(subprocess.run(["git", "rev-parse", "--show-toplevel"], check=True,
+                           capture_output=True, text=True).stdout.strip())
 PACKAGES = ROOT / "app/src/main/assets/packages"
 EXAMPLES = ROOT / "examples"
 RES = ROOT / "app/src/main/res"
@@ -42,19 +46,20 @@ errors = []
 missing_en = []
 
 
-def walk_localized(node, where):
+def walk_localized(node, where, path=""):
     if isinstance(node, dict):
         for key, value in node.items():
+            here = f"{path}.{key}" if path else key
             if key in LOCALIZED_KEYS:
                 if isinstance(value, str):
                     if re.search(r"[一-鿿]", value):
-                        missing_en.append(f"{where}: {key} is a plain zh string")
+                        missing_en.append(f"{where}: {here} is a plain zh string")
                 elif isinstance(value, dict) and "en" not in value:
-                    missing_en.append(f"{where}: {key} has no 'en' ({sorted(value)})")
-            walk_localized(value, where)
+                    missing_en.append(f"{where}: {here} has no 'en' ({sorted(value)})")
+            walk_localized(value, where, here)
     elif isinstance(node, list):
-        for item in node:
-            walk_localized(item, where)
+        for i, item in enumerate(node):
+            walk_localized(item, where, f"{path}[{i}]")
 
 
 def check_package_js(path):
