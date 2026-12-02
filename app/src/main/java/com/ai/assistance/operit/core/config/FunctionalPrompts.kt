@@ -5,6 +5,8 @@ import com.ai.assistance.operit.core.avatar.common.state.AvatarMoodTypes
 import com.ai.assistance.operit.data.model.ConversationSummaryConfig
 import com.ai.assistance.operit.data.model.SummarySectionConfig
 import com.ai.assistance.operit.data.model.SummarySectionOverride
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * A centralized repository for system prompts used across various functional services.
@@ -604,6 +606,40 @@ $text
 只返回翻译结果，不要添加任何解释或额外内容。
             """.trim()
         }
+    }
+
+    fun publishMetadataLocalizationSystemPrompt(targetLanguage: String): String {
+        return """
+            You are a professional technical localization assistant for the Operit Market.
+            Translate the provided marketplace listing metadata fields (title, description, detail) into $targetLanguage.
+
+            Strict rules:
+            1. Return ONLY a single valid JSON object with exactly three string keys: "title", "description", and "detail".
+            2. Do not add any commentary, notes, or extra keys outside the JSON object.
+            3. Preserve all placeholders (such as %s, %1${'$'}s, {name}, {{var}}), Markdown structure, fenced code blocks, inline code, CLI commands, URLs, file paths, package/repository identifiers, and proper technical or brand names.
+            4. If an input field is empty, return an empty string "" for that field.
+            5. Keep the translation natural, concise, and accurate for software marketplace users.
+        """.trimIndent()
+    }
+
+    fun publishMetadataLocalizationUserPrompt(
+        targetLanguage: String,
+        title: String,
+        description: String,
+        detail: String
+    ): String {
+        val payload =
+            buildJsonObject {
+                put("title", title)
+                put("description", description)
+                put("detail", detail)
+            }.toString()
+
+        return """
+            Translate the following Operit Market listing metadata JSON into $targetLanguage and return only the translated JSON object with keys "title", "description", and "detail":
+
+            $payload
+        """.trimIndent()
     }
 
     fun marketMetadataTranslationSystemPrompt(): String {
