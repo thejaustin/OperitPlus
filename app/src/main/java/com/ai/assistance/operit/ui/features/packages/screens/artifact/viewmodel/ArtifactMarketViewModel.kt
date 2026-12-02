@@ -562,7 +562,7 @@ class ArtifactMarketViewModel(
         displayName: String,
         runtimePackageId: String
     ) {
-        validateStandaloneArtifactRuntimePackageId(runtimePackageId)
+        validateStandaloneArtifactRuntimePackageId(context, runtimePackageId)
 
         val normalizedTitle = normalizePublishTitle(displayName)
         val normalizedRuntimePackageId = normalizeMarketArtifactId(runtimePackageId)

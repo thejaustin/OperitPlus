@@ -6030,6 +6030,8 @@
     <string name="time_minutes_ago">%1$d minutes ago</string>
     <string name="time_hours_ago">%1$d hours ago</string>
     <string name="time_days_ago">%1$d days ago</string>
+    <string name="time_months_ago">%1$d months ago</string>
+    <string name="time_years_ago">%1$d years ago</string>
 
     <string name="screen_ocr_capture_failed">Screenshot capture failed</string>
     <string name="screen_ocr_load_failed">Unable to load screenshot</string>
@@ -8318,6 +8320,7 @@
     <string name="plugin_creation_package_ts_hint">For ease of secondary development, the ts part and tsconfig must be included in the package.</string>
     <string name="plugin_creation_requirement_label">Requirements:</string>
     <string name="skill_publish_login_required">You must log in with GitHub to publish a Skill.</string>
+    <string name="mcp_publish_login_required">You must log in with GitHub to publish an MCP.</string>
     <string name="skill_publish_failed_title">Skill publish failed</string>
     <string name="skill_update_login_required">You must log in with GitHub to update a Skill.</string>
     <string name="skill_publish_name_empty">Skill name cannot be empty.</string>
@@ -8526,6 +8529,11 @@
     <string name="market_manage_loading_request_message">Request is being processed, please wait…</string>
     <string name="market_toolpkg_api_incompatible_title">Cannot Install: ToolPkg API Not Supported</string>
     <string name="market_toolpkg_api_incompatible_message">This plugin declares ToolPkg API %1$s. This device supports %2$s, so this plugin cannot be installed.</string>
+    <string name="market_install_builtin_conflict_message">A built-in plugin named `%1$s` is already installed locally and cannot be overwritten directly.</string>
+    <string name="market_install_replace_failed_message">Failed to replace installed plugin `%1$s`.</string>
+    <string name="artifact_publish_runtime_id_invalid_message">The current package ID \"%1$s\" cannot generate a stable marketplace project ID. Please use a package ID containing ASCII letters or digits (may include -, _, .) and publish again.</string>
+    <string name="market_updated_date_earlier">Earlier</string>
+    <string name="package_details_author">Author: %1$s</string>
     <string name="thinking_config_invalid_json">Invalid Thinking Configuration</string>
 
     <!-- Thinking Configuration editor (localized) -->

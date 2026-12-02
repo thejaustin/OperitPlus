@@ -178,6 +178,7 @@ fun <T> MarketBrowseList(
             if (showInitialLoading) {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
             } else {
+                val earlierDateLabel = stringResource(R.string.market_updated_date_earlier)
                 val listContent: @Composable () -> Unit = {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -190,6 +191,7 @@ fun <T> MarketBrowseList(
                                 items = items,
                                 itemKey = itemKey,
                                 updatedAtSelector = updatedAtSelector,
+                                earlierLabel = earlierDateLabel,
                                 itemContent = itemContent
                             )
                         } else {
@@ -302,11 +304,12 @@ private fun <T> LazyListScope.groupedMarketItems(
     items: List<T>,
     itemKey: (T) -> Any,
     updatedAtSelector: (T) -> String,
+    earlierLabel: String,
     itemContent: @Composable (T) -> Unit
 ) {
     val groupedItems =
         items.groupBy { item ->
-            resolveMarketUpdatedDateLabel(updatedAtSelector(item))
+            resolveMarketUpdatedDateLabel(updatedAtSelector(item), earlierLabel)
         }
 
     groupedItems.forEach { (dateLabel, groupItems) ->
@@ -330,10 +333,13 @@ private fun MarketBrowseDateHeader(dateLabel: String) {
     )
 }
 
-private fun resolveMarketUpdatedDateLabel(rawUpdatedAt: String): String {
+private fun resolveMarketUpdatedDateLabel(
+    rawUpdatedAt: String,
+    earlierLabel: String
+): String {
     val trimmed = rawUpdatedAt.trim()
     if (trimmed.isBlank()) {
-        return "更早"
+        return earlierLabel
     }
 
     parseMarketUpdatedDate(trimmed)?.let { date ->
