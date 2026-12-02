@@ -11,6 +11,8 @@ import com.ai.assistance.operit.data.api.GitHubApiService
 import com.ai.assistance.operit.data.api.MarketStatsApiService
 import com.ai.assistance.operit.data.api.MarketV2Entry
 import com.ai.assistance.operit.data.api.MarketV2Reaction
+import com.ai.assistance.operit.data.localization.MarketLocalizationService
+import com.ai.assistance.operit.data.localization.MarketTranslationState
 import com.ai.assistance.operit.data.preferences.GitHubAuthPreferences
 import com.ai.assistance.operit.ui.features.packages.market.CommentPostSuccessBehavior
 import com.ai.assistance.operit.ui.features.packages.market.MarketEntryInstallController
@@ -23,8 +25,11 @@ import com.ai.assistance.operit.ui.features.packages.market.resolveMarketLocalIn
 import com.ai.assistance.operit.util.AppLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -37,9 +42,26 @@ class UnifiedMarketDetailViewModel(
     private val installController = MarketEntryInstallController(context, marketStatsApiService)
     private val packageManager =
         PackageManager.getInstance(context.applicationContext, AIToolHandler.getInstance(context.applicationContext))
+    private val localizationService = MarketLocalizationService.getInstance(context.applicationContext)
 
     private val _entry = MutableStateFlow<MarketV2Entry?>(null)
     val entry: StateFlow<MarketV2Entry?> = _entry.asStateFlow()
+
+    val autoTranslateEnabled: StateFlow<Boolean> = localizationService.autoTranslateEnabled
+
+    val translationState: StateFlow<MarketTranslationState> =
+        combine(_entry, localizationService.marketTranslations) { currentEntry, states ->
+            val id = currentEntry?.id?.trim().orEmpty()
+            if (id.isBlank()) {
+                MarketTranslationState.Original
+            } else {
+                states[id] ?: MarketTranslationState.Original
+            }
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = MarketTranslationState.Original
+        )
 
     private val _isLoadingEntry = MutableStateFlow(false)
     val isLoadingEntry: StateFlow<Boolean> = _isLoadingEntry.asStateFlow()
@@ -90,6 +112,34 @@ class UnifiedMarketDetailViewModel(
         _isLoadingEntry.value = false
         viewModelScope.launch {
             refreshLocalInstallStates(initialEntry)
+        }
+        viewModelScope.launch {
+            localizationService.hydrateMarketEntriesFromCache(listOf(initialEntry))
+            val currentState = localizationService.marketTranslations.value[entryId.trim()]
+            if (localizationService.autoTranslateEnabled.value &&
+                localizationService.needsTranslation(initialEntry) &&
+                (currentState == null || currentState is MarketTranslationState.Original)
+            ) {
+                localizationService.translateMarketEntry(initialEntry, forceRefresh = false)
+            }
+        }
+    }
+
+    fun shouldOfferTranslation(entry: MarketV2Entry): Boolean {
+        return localizationService.needsTranslation(entry)
+    }
+
+    fun translateCurrentEntry(forceRefresh: Boolean = false) {
+        val current = _entry.value ?: return
+        viewModelScope.launch {
+            localizationService.translateMarketEntry(current, forceRefresh = forceRefresh)
+        }
+    }
+
+    fun toggleOriginal() {
+        val id = _entry.value?.id?.trim().orEmpty()
+        if (id.isNotBlank()) {
+            localizationService.toggleMarketOriginal(id)
         }
     }
 

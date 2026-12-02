@@ -242,6 +242,7 @@ fun UnifiedMarketDetailScreen(
     metadataRows: List<UnifiedMarketDetailInfoRow>,
     reactions: UnifiedMarketDetailReactionsState?,
     comments: UnifiedMarketDetailCommentsState,
+    translationBar: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -270,6 +271,12 @@ fun UnifiedMarketDetailScreen(
         }
 
         if (selectedTabIndex == 0) {
+            if (translationBar != null) {
+                item(key = "market-detail-translation-bar") {
+                    translationBar()
+                }
+            }
+
             if (banner != null) {
                 item {
                     UnifiedMarketDetailBannerCard(banner = banner)

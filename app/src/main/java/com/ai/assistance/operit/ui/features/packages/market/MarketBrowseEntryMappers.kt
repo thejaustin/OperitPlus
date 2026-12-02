@@ -2,6 +2,7 @@ package com.ai.assistance.operit.ui.features.packages.market
 
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.data.api.MarketV2Entry
+import com.ai.assistance.operit.data.localization.MarketTranslationState
 
 val UnifiedMarketBrowseConfig =
     MarketBrowseSectionConfig(
@@ -33,16 +34,45 @@ fun MarketV2Entry.toUnifiedMarketBrowseEntry(
     installStates: Map<String, MarketInstallProgress>,
     localInstallStates: Map<String, MarketLocalInstallState>,
     onViewDetails: (MarketV2Entry) -> Unit,
-    onInstallEntry: (MarketV2Entry) -> Unit
+    onInstallEntry: (MarketV2Entry) -> Unit,
+    translationState: MarketTranslationState? = null,
+    canOfferTranslation: Boolean = false,
+    onTranslateEntry: (MarketV2Entry) -> Unit = {},
+    onToggleOriginal: (String) -> Unit = {}
 ): MarketBrowseEntry {
     val installState = installStates[id]
     val localState = localInstallStates[id]
     val isToolPkgApiUnsupported = resolveToolPkgApiCompatibility() != null
+    val activeTranslation =
+        (translationState as? MarketTranslationState.Translated)
+            ?.takeIf { !it.showingOriginal }
+            ?.metadata
+    val displayedTitle = activeTranslation?.title?.takeIf { it.isNotBlank() } ?: title
+    val displayedRawDescription =
+        activeTranslation?.let { meta ->
+            meta.detail.ifBlank { meta.description }
+        }?.takeIf { it.isNotBlank() }
+            ?: detail.ifBlank { description }
+    val translationBadgeState =
+        when (translationState) {
+            MarketTranslationState.Translating -> MarketBrowseTranslationBadgeState.Translating
+            is MarketTranslationState.Translated ->
+                MarketBrowseTranslationBadgeState.Translated(showingOriginal = translationState.showingOriginal)
+            is MarketTranslationState.Failed ->
+                MarketBrowseTranslationBadgeState.Failed(reason = translationState.reason)
+            MarketTranslationState.Original,
+            null ->
+                if (canOfferTranslation) {
+                    MarketBrowseTranslationBadgeState.OfferTranslate
+                } else {
+                    null
+                }
+        }
     return MarketBrowseEntry(
         model =
             MarketBrowseCardModel(
-                title = title,
-                description = detail.ifBlank { description }.truncateMarketBrowseDescription(),
+                title = displayedTitle,
+                description = displayedRawDescription.truncateMarketBrowseDescription(),
                 logoUrl = logoUrl,
                 toolPkgApiVersion =
                     latestVersion
@@ -62,10 +92,13 @@ fun MarketV2Entry.toUnifiedMarketBrowseEntry(
                         MarketBrowseActionState.Unavailable(MarketUnavailableKind.Warning)
                     } else {
                         localState.toBrowseActionState()
-                    }
+                    },
+                translationBadgeState = translationBadgeState
             ),
         onViewDetails = { onViewDetails(this) },
-        onInstall = { onInstallEntry(this) }
+        onInstall = { onInstallEntry(this) },
+        onTranslateClick = { onTranslateEntry(this) },
+        onToggleOriginalClick = { onToggleOriginal(id) }
     )
 }
 

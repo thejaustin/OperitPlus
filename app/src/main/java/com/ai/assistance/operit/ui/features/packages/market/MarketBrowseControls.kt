@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +35,9 @@ fun MarketBrowseControls(
     sortOptions: List<MarketSortOption> = MarketSortOption.entries,
     featuredOnly: Boolean = false,
     onFeaturedOnlyChanged: (Boolean) -> Unit = {},
+    showAutoTranslateToggle: Boolean = false,
+    autoTranslateEnabled: Boolean = false,
+    onAutoTranslateChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -51,6 +55,20 @@ fun MarketBrowseControls(
             fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        if (showAutoTranslateToggle) {
+            FilterChip(
+                selected = autoTranslateEnabled,
+                onClick = { onAutoTranslateChanged(!autoTranslateEnabled) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize)
+                    )
+                },
+                label = { Text(stringResource(R.string.market_auto_translate)) }
+            )
+        }
         FilterChip(
             selected = featuredOnly,
             onClick = { onFeaturedOnlyChanged(!featuredOnly) },

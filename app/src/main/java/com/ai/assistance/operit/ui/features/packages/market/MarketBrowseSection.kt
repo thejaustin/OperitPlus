@@ -15,7 +15,9 @@ data class MarketBrowseSectionConfig(
 data class MarketBrowseEntry(
     val model: MarketBrowseCardModel,
     val onViewDetails: () -> Unit,
-    val onInstall: () -> Unit
+    val onInstall: () -> Unit,
+    val onTranslateClick: () -> Unit = {},
+    val onToggleOriginalClick: () -> Unit = {}
 )
 
 @Composable
@@ -30,6 +32,9 @@ fun <T> MarketBrowseSection(
     onSortOptionChanged: (MarketSortOption) -> Unit,
     featuredOnly: Boolean = false,
     onFeaturedOnlyChanged: (Boolean) -> Unit = {},
+    showAutoTranslateToggle: Boolean = false,
+    autoTranslateEnabled: Boolean = false,
+    onAutoTranslateChanged: (Boolean) -> Unit = {},
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     config: MarketBrowseSectionConfig,
@@ -52,6 +57,9 @@ fun <T> MarketBrowseSection(
         onSortOptionChanged = onSortOptionChanged,
         featuredOnly = featuredOnly,
         onFeaturedOnlyChanged = onFeaturedOnlyChanged,
+        showAutoTranslateToggle = showAutoTranslateToggle,
+        autoTranslateEnabled = autoTranslateEnabled,
+        onAutoTranslateChanged = onAutoTranslateChanged,
         onRefresh = onRefresh,
         onLoadMore = onLoadMore,
         searchPlaceholderRes = config.searchPlaceholderRes,
@@ -69,7 +77,9 @@ fun <T> MarketBrowseSection(
             MarketBrowseCard(
                 model = entry.model,
                 onViewDetails = entry.onViewDetails,
-                onInstall = entry.onInstall
+                onInstall = entry.onInstall,
+                onTranslateClick = entry.onTranslateClick,
+                onToggleOriginalClick = entry.onToggleOriginalClick
             )
         },
         modifier = modifier

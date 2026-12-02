@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
@@ -20,7 +21,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -61,6 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.data.api.MarketV2Entry
 import com.ai.assistance.operit.data.api.MarketV2Version
+import com.ai.assistance.operit.data.localization.MarketTranslationState
 import com.ai.assistance.operit.data.preferences.GitHubAuthPreferences
 import com.ai.assistance.operit.ui.features.packages.market.MarketReviewState
 import com.ai.assistance.operit.ui.features.packages.market.MarketInstallProgress
@@ -120,6 +124,26 @@ fun UnifiedMarketDetailEntryScreen(
     val isReacting by viewModel.isReacting.collectAsState()
     val installStates by viewModel.installStates.collectAsState()
     val localInstallStates by viewModel.localInstallStates.collectAsState()
+    val translationState by viewModel.translationState.collectAsState()
+    val activeTranslation =
+        (translationState as? MarketTranslationState.Translated)
+            ?.takeIf { !it.showingOriginal }
+            ?.metadata
+    val displayedEntry =
+        remember(entry, activeTranslation) {
+            if (activeTranslation == null) {
+                entry
+            } else {
+                entry.copy(
+                    title = activeTranslation.title.ifBlank { entry.title },
+                    description = activeTranslation.description.ifBlank { entry.description },
+                    detail = activeTranslation.detail.ifBlank { entry.detail }
+                )
+            }
+        }
+    val showTranslationBar =
+        translationState !is MarketTranslationState.Original ||
+            viewModel.shouldOfferTranslation(entry)
     val entryId = entry.id
     val sourceUrl = entry.source?.url.orEmpty()
     val review = remember(entry) { entry.resolveMarketReviewSnapshot() }
@@ -183,8 +207,8 @@ fun UnifiedMarketDetailEntryScreen(
         onNavigateBack = onNavigateBack,
         header =
             UnifiedMarketDetailHeader(
-                title = entry.title,
-                fallbackAvatarText = marketDetailInitial(entry.title),
+                title = displayedEntry.title,
+                fallbackAvatarText = marketDetailInitial(displayedEntry.title),
                 logoUrl = entry.logoUrl,
                 participants =
                     listOf(
@@ -282,7 +306,7 @@ fun UnifiedMarketDetailEntryScreen(
             } else {
                 null
             },
-        sections = entry.detailSections(),
+        sections = displayedEntry.detailSections(),
         overviewExtraContent = {
             val mainPublisherId = entry.publisher?.id ?: entry.publisherId
             val entryContributors = entry.contributors.filter { it.id != mainPublisherId && it.id.isNotBlank() }
@@ -430,7 +454,20 @@ fun UnifiedMarketDetailEntryScreen(
                 onDeleteComment = { comment ->
                     viewModel.deleteComment(entryId, comment.id)
                 }
-            )
+            ),
+        translationBar =
+            if (showTranslationBar) {
+                {
+                    MarketDetailTranslationBar(
+                        state = translationState,
+                        onTranslate = { viewModel.translateCurrentEntry(forceRefresh = false) },
+                        onRetry = { viewModel.translateCurrentEntry(forceRefresh = true) },
+                        onToggleOriginal = viewModel::toggleOriginal
+                    )
+                }
+            } else {
+                null
+            }
     )
 
     if (showEditCommentDialog) {
@@ -494,6 +531,146 @@ fun UnifiedMarketDetailEntryScreen(
                 showVersionHistoryDialog = false
             }
         )
+    }
+}
+
+@Composable
+private fun MarketDetailTranslationBar(
+    state: MarketTranslationState,
+    onTranslate: () -> Unit,
+    onRetry: () -> Unit,
+    onToggleOriginal: () -> Unit
+) {
+    when (state) {
+        MarketTranslationState.Original -> {
+            OutlinedButton(
+                onClick = onTranslate,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Translate,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = stringResource(R.string.market_translate_action))
+            }
+        }
+
+        MarketTranslationState.Translating -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Text(
+                        text = stringResource(R.string.market_translating_label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        is MarketTranslationState.Translated -> {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                if (state.showingOriginal) {
+                                    R.string.market_showing_original_badge
+                                } else {
+                                    R.string.market_translated_badge
+                                }
+                            ),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    TextButton(onClick = onToggleOriginal) {
+                        Text(
+                            text =
+                                stringResource(
+                                    if (state.showingOriginal) {
+                                        R.string.market_show_translation_action
+                                    } else {
+                                        R.string.market_show_original_action
+                                    }
+                                )
+                        )
+                    }
+                }
+            }
+        }
+
+        is MarketTranslationState.Failed -> {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                ),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.market_translate_failed_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            text = state.reason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    TextButton(onClick = onRetry) {
+                        Text(
+                            text = stringResource(R.string.market_translate_retry),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

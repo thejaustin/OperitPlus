@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
@@ -74,8 +75,16 @@ data class MarketBrowseCardModel(
     val heartCount: Int = 0,
     val downloads: Int = 0,
     val showAction: Boolean = true,
-    val actionState: MarketBrowseActionState = MarketBrowseActionState.Available
+    val actionState: MarketBrowseActionState = MarketBrowseActionState.Available,
+    val translationBadgeState: MarketBrowseTranslationBadgeState? = null
 )
+
+sealed interface MarketBrowseTranslationBadgeState {
+    data object OfferTranslate : MarketBrowseTranslationBadgeState
+    data object Translating : MarketBrowseTranslationBadgeState
+    data class Translated(val showingOriginal: Boolean) : MarketBrowseTranslationBadgeState
+    data class Failed(val reason: String) : MarketBrowseTranslationBadgeState
+}
 
 sealed interface MarketBrowseActionState {
     data object Available : MarketBrowseActionState
@@ -104,6 +113,9 @@ fun <T> MarketBrowseList(
     onSortOptionChanged: (MarketSortOption) -> Unit,
     featuredOnly: Boolean = false,
     onFeaturedOnlyChanged: (Boolean) -> Unit = {},
+    showAutoTranslateToggle: Boolean = false,
+    autoTranslateEnabled: Boolean = false,
+    onAutoTranslateChanged: (Boolean) -> Unit = {},
     onRefresh: () -> Unit,
     onLoadMore: () -> Unit,
     @StringRes searchPlaceholderRes: Int,
@@ -155,6 +167,9 @@ fun <T> MarketBrowseList(
             onSortOptionChanged = onSortOptionChanged,
             featuredOnly = featuredOnly,
             onFeaturedOnlyChanged = onFeaturedOnlyChanged,
+            showAutoTranslateToggle = showAutoTranslateToggle,
+            autoTranslateEnabled = autoTranslateEnabled,
+            onAutoTranslateChanged = onAutoTranslateChanged,
             searchPlaceholderRes = searchPlaceholderRes,
             sortOptions = sortOptions
         )
@@ -344,6 +359,8 @@ fun MarketBrowseCard(
     model: MarketBrowseCardModel,
     onViewDetails: () -> Unit,
     onInstall: () -> Unit,
+    onTranslateClick: () -> Unit = {},
+    onToggleOriginalClick: () -> Unit = {},
     logoPainter: Painter? = null,
     interactive: Boolean = true,
     modifier: Modifier = Modifier
@@ -400,6 +417,15 @@ fun MarketBrowseCard(
                     )
                 }
 
+                model.translationBadgeState?.let { badgeState ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    MarketBrowseTranslationBadge(
+                        state = badgeState,
+                        onTranslateClick = onTranslateClick,
+                        onToggleOriginalClick = onToggleOriginalClick
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(6.dp))
                 MarketBrowseMetaRow(
                     ownerUsername = model.ownerUsername,
@@ -414,6 +440,133 @@ fun MarketBrowseCard(
                     state = model.actionState,
                     onClick = onInstall
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MarketBrowseTranslationBadge(
+    state: MarketBrowseTranslationBadgeState,
+    onTranslateClick: () -> Unit,
+    onToggleOriginalClick: () -> Unit
+) {
+    when (state) {
+        MarketBrowseTranslationBadgeState.OfferTranslate -> {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                modifier = Modifier.clickable(onClick = onTranslateClick)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.market_translate_action),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
+
+        MarketBrowseTranslationBadgeState.Translating -> {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(11.dp),
+                        strokeWidth = 1.5.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = stringResource(R.string.market_translating_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        is MarketBrowseTranslationBadgeState.Translated -> {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                modifier = Modifier.clickable(onClick = onToggleOriginalClick)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                if (state.showingOriginal) {
+                                    R.string.market_original_show_translated
+                                } else {
+                                    R.string.market_translated_show_original
+                                }
+                            ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        is MarketBrowseTranslationBadgeState.Failed -> {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
+                modifier = Modifier.clickable(onClick = onTranslateClick)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        text =
+                            if (state.reason.isNotBlank()) {
+                                "${stringResource(R.string.market_translate_failed_retry)}: ${state.reason}"
+                            } else {
+                                stringResource(R.string.market_translate_failed_retry)
+                            },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

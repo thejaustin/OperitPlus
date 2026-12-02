@@ -28,6 +28,8 @@ import com.ai.assistance.operit.core.tools.PackageTool
 import com.ai.assistance.operit.core.tools.ToolPackage
 import com.ai.assistance.operit.core.tools.packTool.PackageManager
 import com.ai.assistance.operit.core.tools.packTool.ToolPkgRuntimeMonitor
+import com.ai.assistance.operit.data.localization.MarketLocalizationService
+import com.ai.assistance.operit.data.localization.PackageTranslationState
 import com.ai.assistance.operit.ui.common.icons.rememberLogoPainter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -147,6 +149,60 @@ fun PackageDetailsDialog(
     val states = (toolPackage ?: resolvedPackage)?.states.orEmpty()
     val hasStates = states.isNotEmpty()
     val baseTools = (toolPackage ?: resolvedPackage)?.tools.orEmpty()
+    val resolvedDescription =
+        toolPkgDetails?.description?.takeIf { it.isNotBlank() } ?: packageDescription
+    val allPackageTools = remember(baseTools, states) {
+        val toolMap = linkedMapOf<String, PackageTool>()
+        baseTools.forEach { toolMap[it.name] = it }
+        states.forEach { state ->
+            state.tools.forEach { tool ->
+                if (tool.name !in toolMap) {
+                    toolMap[tool.name] = tool
+                }
+            }
+        }
+        toolMap.values.toList()
+    }
+    val originalToolDescriptions = remember(allPackageTools, context) {
+        allPackageTools.associate { tool ->
+            tool.name to tool.description.resolve(context)
+        }
+    }
+    val localizationService = remember(context) {
+        MarketLocalizationService.getInstance(context.applicationContext)
+    }
+    val packageTranslations by localizationService.packageTranslations.collectAsState()
+    val packageTranslationState =
+        packageTranslations[packageName.trim()] ?: PackageTranslationState.Original
+
+    LaunchedEffect(packageName, packageDisplayName, resolvedDescription, originalToolDescriptions) {
+        localizationService.hydratePackageFromCache(
+            packageName = packageName,
+            displayName = packageDisplayName,
+            description = resolvedDescription,
+            toolDescriptions = originalToolDescriptions
+        )
+    }
+
+    val activeTranslation =
+        (packageTranslationState as? PackageTranslationState.Translated)
+            ?.takeIf { !it.showingOriginal }
+            ?.metadata
+    val displayedPackageDisplayName =
+        activeTranslation?.displayName?.takeIf { it.isNotBlank() } ?: packageDisplayName
+    val displayedDescription =
+        activeTranslation?.description?.takeIf { it.isNotBlank() } ?: resolvedDescription
+    val translatedToolDescriptions = activeTranslation?.toolDescriptions.orEmpty()
+    val showTranslationControl =
+        packageTranslationState !is PackageTranslationState.Original ||
+            localizationService.needsPackageTranslation(
+                resolveContext = context,
+                toolPackage = metaPackage,
+                resolvedDisplayName = packageDisplayName,
+                resolvedDescription = resolvedDescription,
+                tools = allPackageTools
+            )
+
     val contentScrollState = rememberScrollState()
 
     var selectedTabIndex by remember(packageName, activeStateId, hasStates) {
@@ -196,7 +252,7 @@ fun PackageDetailsDialog(
     if (showRuntimeMonitorDialog) {
         ToolPkgRuntimeMonitorDialog(
             packageName = packageName,
-            packageDisplayName = packageDisplayName,
+            packageDisplayName = displayedPackageDisplayName,
             packageManager = packageManager,
             onDismiss = { showRuntimeMonitorDialog = false }
         )
@@ -224,7 +280,7 @@ fun PackageDetailsDialog(
                     if (logoPainter != null) {
                         Image(
                             painter = logoPainter,
-                            contentDescription = packageDisplayName,
+                            contentDescription = displayedPackageDisplayName,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(28.dp)
                         )
@@ -239,7 +295,7 @@ fun PackageDetailsDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = packageDisplayName,
+                            text = displayedPackageDisplayName,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -277,8 +333,26 @@ fun PackageDetailsDialog(
                     }
                 }
 
-                val resolvedDescription =
-                    toolPkgDetails?.description?.takeIf { it.isNotBlank() } ?: packageDescription
+                if (showTranslationControl) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    PackageMetadataTranslationControl(
+                        state = packageTranslationState,
+                        onTranslate = { forceRefresh ->
+                            scope.launch {
+                                localizationService.translatePackageMetadata(
+                                    packageName = packageName,
+                                    displayName = packageDisplayName,
+                                    description = resolvedDescription,
+                                    toolDescriptions = originalToolDescriptions,
+                                    forceRefresh = forceRefresh
+                                )
+                            }
+                        },
+                        onToggleOriginal = {
+                            localizationService.togglePackageOriginal(packageName)
+                        }
+                    )
+                }
 
                 Column(
                     modifier =
@@ -286,10 +360,10 @@ fun PackageDetailsDialog(
                             .weight(1f)
                             .verticalScroll(contentScrollState)
                 ) {
-                    if (resolvedDescription.isNotBlank()) {
+                    if (displayedDescription.isNotBlank()) {
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = resolvedDescription,
+                            text = displayedDescription,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -566,6 +640,7 @@ fun PackageDetailsDialog(
                                     ToolCard(
                                         tool = tool,
                                         toolIdPrefix = packageName,
+                                        descriptionOverride = translatedToolDescriptions[tool.name],
                                         onExecute = { onRunScript(packageName, tool) }
                                     )
                                 }
@@ -654,6 +729,7 @@ fun PackageDetailsDialog(
                                         ToolCard(
                                             tool = tool,
                                             toolIdPrefix = packageName,
+                                            descriptionOverride = translatedToolDescriptions[tool.name],
                                             onExecute = { onRunScript(packageName, tool) }
                                         )
                                     }
@@ -1494,15 +1570,120 @@ private fun ToolPkgWorkspaceTemplatesCard(
     }
 }
 
+@Composable
+private fun PackageMetadataTranslationControl(
+    state: PackageTranslationState,
+    onTranslate: (forceRefresh: Boolean) -> Unit,
+    onToggleOriginal: () -> Unit
+) {
+    when (state) {
+        PackageTranslationState.Original -> {
+            AssistChip(
+                onClick = { onTranslate(false) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(AssistChipDefaults.IconSize)
+                    )
+                },
+                label = {
+                    Text(text = stringResource(R.string.pkg_translate_metadata_action))
+                }
+            )
+        }
+
+        PackageTranslationState.Translating -> {
+            AssistChip(
+                onClick = {},
+                enabled = false,
+                leadingIcon = {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 2.dp
+                    )
+                },
+                label = {
+                    Text(text = stringResource(R.string.market_translating_label))
+                }
+            )
+        }
+
+        is PackageTranslationState.Translated -> {
+            AssistChip(
+                onClick = onToggleOriginal,
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Translate,
+                        contentDescription = null,
+                        modifier = Modifier.size(AssistChipDefaults.IconSize)
+                    )
+                },
+                label = {
+                    Text(
+                        text = stringResource(
+                            if (state.showingOriginal) {
+                                R.string.pkg_original_show_translated
+                            } else {
+                                R.string.pkg_translated_show_original
+                            }
+                        )
+                    )
+                }
+            )
+        }
+
+        is PackageTranslationState.Failed -> {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer
+                ),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    Text(
+                        text = state.reason,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    TextButton(onClick = { onTranslate(true) }) {
+                        Text(
+                            text = stringResource(R.string.market_translate_retry),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ToolCard(
     tool: PackageTool,
     toolIdPrefix: String,
+    descriptionOverride: String? = null,
     onExecute: (PackageTool) -> Unit
 ) {
     val context = LocalContext.current
     val fullToolId = if (toolIdPrefix.isBlank()) tool.name else "$toolIdPrefix:${tool.name}"
+    val displayedToolDescription =
+        descriptionOverride?.takeIf { it.isNotBlank() } ?: tool.description.resolve(context)
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -1530,7 +1711,7 @@ private fun ToolCard(
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = tool.description.resolve(context),
+                        text = displayedToolDescription,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

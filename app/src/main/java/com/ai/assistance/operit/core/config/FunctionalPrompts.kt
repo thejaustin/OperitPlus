@@ -560,17 +560,74 @@ Output rules:
         }
     }
 
-    fun translationSystemPrompt(): String {
-        return "你是一个专业的翻译助手，能够准确翻译各种语言，并保持原文的语气和风格。"
+    fun translationSystemPrompt(useEnglish: Boolean = false): String {
+        return if (useEnglish) {
+            """
+You are a professional technical translator. Translate accurately while preserving tone, clarity, and structure.
+Strict rules:
+- Preserve all format placeholders verbatim (e.g., %s, %1${'$'}s, %d, %1${'$'}d, {var}, {0}).
+- Preserve all fenced code blocks (```...```), inline code (`...`), URLs, file paths, package IDs, environment variable names, and technical identifiers verbatim.
+- Preserve Markdown formatting and line structure.
+- Output only the translated text with no commentary, preamble, or extra wrappers.
+            """.trim()
+        } else {
+            """
+你是一个专业的技术翻译助手，能够准确翻译各种语言，并保持原文的语气、清晰度和结构。
+严格规则：
+- 原样保留所有格式占位符（例如 %s、%1${'$'}s、%d、%1${'$'}d、{var}、{0}）。
+- 原样保留所有围栏代码块（```...```）、行内代码（`...`）、URL、文件路径、包名 ID、环境变量名和技术标识符。
+- 保留原有的 Markdown 格式和段落结构。
+- 只返回翻译结果，不要添加任何解释、前缀或额外包装。
+            """.trim()
+        }
     }
 
-    fun translationUserPrompt(targetLanguage: String, text: String): String {
-        return """
-请将以下文本翻译为$targetLanguage，保持原文的语气和风格：
+    fun translationUserPrompt(
+        targetLanguage: String,
+        text: String,
+        useEnglish: Boolean = false
+    ): String {
+        return if (useEnglish) {
+            """
+Translate the following text into $targetLanguage. Preserve tone, Markdown structure, placeholders (%s, {var}), code blocks, inline code, URLs, package IDs, and technical identifiers exactly:
+
+$text
+
+Return only the translation with no explanation or extra content.
+            """.trim()
+        } else {
+            """
+请将以下文本翻译为$targetLanguage，保持原文的语气和风格，并严格保留占位符（如 %s、{var}）、代码块、行内代码、URL、包名 ID 及技术标识符：
 
 $text
 
 只返回翻译结果，不要添加任何解释或额外内容。
+            """.trim()
+        }
+    }
+
+    fun marketMetadataTranslationSystemPrompt(): String {
+        return """
+You are a precise software localization translator for an AI plugin marketplace and tool manager.
+You receive a JSON object containing metadata fields (such as "title", "description", "detail", or "displayName", "description", "toolDescriptions") and translate ONLY the human-readable string values into the requested target language.
+Strict rules:
+1. Return ONLY a single valid JSON object with the exact same keys and nested structure as the input. Do NOT wrap in Markdown code fences and do NOT add any explanation.
+2. NEVER rename, add, or omit any JSON key (including map keys inside "toolDescriptions").
+3. Keep empty strings ("") empty.
+4. Preserve all format placeholders (%s, %1${'$'}d, {var}), fenced code blocks (```...```), inline code (`...`), URLs, CLI commands, package IDs, environment variable names, and tool/parameter identifiers verbatim.
+5. Translate all natural-language text naturally into the target language; do not leave untranslated source-language sentences behind.
+        """.trim()
+    }
+
+    fun marketMetadataTranslationUserPrompt(
+        targetLanguage: String,
+        jsonPayload: String
+    ): String {
+        return """
+Translate the human-readable string values in the following JSON object into $targetLanguage.
+Keep all JSON keys identical, preserve placeholders, code blocks, inline code, URLs, package IDs, and technical identifiers, and return ONLY valid JSON:
+
+$jsonPayload
         """.trim()
     }
 

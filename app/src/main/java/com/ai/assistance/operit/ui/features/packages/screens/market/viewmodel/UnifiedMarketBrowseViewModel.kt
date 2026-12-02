@@ -8,6 +8,8 @@ import com.ai.assistance.operit.data.api.MarketStatsApiService
 import com.ai.assistance.operit.data.api.MarketV2Entry
 import com.ai.assistance.operit.data.api.MarketV2ManifestCategory
 import com.ai.assistance.operit.data.api.MarketV2Notification
+import com.ai.assistance.operit.data.localization.MarketLocalizationService
+import com.ai.assistance.operit.data.localization.MarketTranslationState
 import com.ai.assistance.operit.core.tools.AIToolHandler
 import com.ai.assistance.operit.core.tools.packTool.PackageManager
 import com.ai.assistance.operit.ui.features.packages.market.MarketEntryInstallController
@@ -75,6 +77,10 @@ class UnifiedMarketBrowseViewModel(
     private val installController = MarketEntryInstallController(context, marketApiService)
     private val packageManager =
         PackageManager.getInstance(context.applicationContext, AIToolHandler.getInstance(context.applicationContext))
+    private val localizationService = MarketLocalizationService.getInstance(context.applicationContext)
+
+    val autoTranslateEnabled: StateFlow<Boolean> = localizationService.autoTranslateEnabled
+    val translations: StateFlow<Map<String, MarketTranslationState>> = localizationService.marketTranslations
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -114,14 +120,18 @@ class UnifiedMarketBrowseViewModel(
     val listScrollOffset: StateFlow<Int> = _listScrollOffset.asStateFlow()
 
     val entries: StateFlow<List<MarketV2Entry>> =
-        combine(_entries, _searchQuery, _featuredOnly) { entries, query, featuredOnly ->
+        combine(_entries, _searchQuery, _featuredOnly, translations) { entries, query, featuredOnly, translationMap ->
             val trimmedQuery = query.trim()
             var filtered = entries
             if (!trimmedQuery.isBlank()) {
                 filtered = filtered.filter { entry ->
+                    val translated = (translationMap[entry.id.trim()] as? MarketTranslationState.Translated)?.metadata
                     entry.title.contains(trimmedQuery, ignoreCase = true) ||
                         entry.description.contains(trimmedQuery, ignoreCase = true) ||
                         entry.detail.contains(trimmedQuery, ignoreCase = true) ||
+                        (translated?.title?.contains(trimmedQuery, ignoreCase = true) == true) ||
+                        (translated?.description?.contains(trimmedQuery, ignoreCase = true) == true) ||
+                        (translated?.detail?.contains(trimmedQuery, ignoreCase = true) == true) ||
                         entry.categoryId.contains(trimmedQuery, ignoreCase = true) ||
                         entry.type.contains(trimmedQuery, ignoreCase = true) ||
                         entry.publisherLogin().contains(trimmedQuery, ignoreCase = true)
@@ -155,6 +165,31 @@ class UnifiedMarketBrowseViewModel(
         _featuredOnly.value = enabled
     }
 
+    fun isNonChineseLocale(): Boolean {
+        return localizationService.isNonChineseLocale()
+    }
+
+    fun shouldOfferTranslation(entry: MarketV2Entry): Boolean {
+        return localizationService.needsTranslation(entry)
+    }
+
+    fun setAutoTranslateEnabled(enabled: Boolean) {
+        localizationService.setAutoTranslateEnabled(enabled)
+        if (enabled) {
+            triggerAutoTranslateForEntries(_entries.value)
+        }
+    }
+
+    fun translateEntry(entry: MarketV2Entry) {
+        viewModelScope.launch {
+            localizationService.translateMarketEntry(entry = entry, forceRefresh = false)
+        }
+    }
+
+    fun toggleOriginal(entryId: String) {
+        localizationService.toggleMarketOriginal(entryId)
+    }
+
     fun loadManifest() {
         viewModelScope.launch {
             marketApiService.getManifest().fold(
@@ -186,6 +221,7 @@ class UnifiedMarketBrowseViewModel(
                         val loadedEntries = page.items.map { it.entry }.orderedForCurrentSort()
                         _entries.value = loadedEntries
                         refreshLocalInstallStates(loadedEntries)
+                        handleLoadedEntriesLocalization(loadedEntries)
                         _hasMore.value = currentPage < totalPages
                     },
                     onFailure = { error ->
@@ -230,6 +266,7 @@ class UnifiedMarketBrowseViewModel(
                                 .orderedForCurrentSort()
                         _entries.value = loadedEntries
                         refreshLocalInstallStates(loadedEntries)
+                        handleLoadedEntriesLocalization(loadedEntries)
                         _hasMore.value = currentPage < totalPages
                     },
                     onFailure = { error ->
@@ -282,6 +319,31 @@ class UnifiedMarketBrowseViewModel(
 
     fun clearError() {
         _errorMessage.value = null
+    }
+
+    private fun handleLoadedEntriesLocalization(entries: List<MarketV2Entry>) {
+        viewModelScope.launch {
+            localizationService.hydrateMarketEntriesFromCache(entries)
+            if (localizationService.autoTranslateEnabled.value) {
+                triggerAutoTranslateForEntries(entries)
+            }
+        }
+    }
+
+    private fun triggerAutoTranslateForEntries(entries: List<MarketV2Entry>) {
+        if (!localizationService.isNonChineseLocale()) return
+        val currentStates = localizationService.marketTranslations.value
+        entries.forEach { entry ->
+            val entryId = entry.id.trim()
+            val state = currentStates[entryId]
+            if (localizationService.needsTranslation(entry) &&
+                (state == null || state is MarketTranslationState.Original)
+            ) {
+                viewModelScope.launch {
+                    localizationService.translateMarketEntry(entry = entry, forceRefresh = false)
+                }
+            }
+        }
     }
 
     private suspend fun loadPage(page: Int) =

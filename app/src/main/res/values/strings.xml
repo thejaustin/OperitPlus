@@ -8564,4 +8564,24 @@
     <string name="thinking_config_placeholder_high_zh">例如：高</string>
     <string name="thinking_config_write_path">写入路径</string>
     <string name="thinking_config_placeholder_high">例如：high</string>
+
+    <!-- Market & Plugin Auto-Translation -->
+    <string name="market_auto_translate">自动翻译</string>
+    <string name="market_translate_action">翻译</string>
+    <string name="market_translating_label">翻译中…</string>
+    <string name="market_translated_badge">已翻译</string>
+    <string name="market_showing_original_badge">原文</string>
+    <string name="market_translated_show_original">已翻译 · 原文</string>
+    <string name="market_original_show_translated">原文 · 查看译文</string>
+    <string name="market_show_original_action">查看原文</string>
+    <string name="market_show_translation_action">查看译文</string>
+    <string name="market_translate_failed_title">翻译失败</string>
+    <string name="market_translate_failed_retry">翻译失败 · 重试</string>
+    <string name="market_translate_retry">重试</string>
+    <string name="market_translate_error_no_api_key">未配置翻译模型 API Key，请先在功能模型设置中配置“翻译”模型。</string>
+    <string name="market_translate_error_invalid_json">翻译模型未返回有效的 JSON 格式。</string>
+    <string name="market_translate_error_validation_failed">翻译结果校验未通过：%1$s</string>
+    <string name="pkg_translate_metadata_action">翻译元数据</string>
+    <string name="pkg_translated_show_original">已翻译 · 查看原文</string>
+    <string name="pkg_original_show_translated">原文 · 查看译文</string>
 </resources>

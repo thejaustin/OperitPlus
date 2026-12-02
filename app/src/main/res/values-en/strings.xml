@@ -1580,6 +1580,7 @@
     <string name="data_recovery_configuration_file_invalid_path">The configuration file path is invalid; the source file was not modified</string>
     <string name="data_recovery_configuration_file_corrupt">The configuration file cannot be read and can be reset after preserving the source</string>
     <string name="data_recovery_configuration_file_check_failed">The configuration file check failed; the source file was not modified</string>
+    <string name="data_recovery_configuration_file_domain_issue">The configuration file content is invalid: %1$s; it can be repaired after preserving the source</string>
     <string name="data_recovery_configuration_files_ok">Checked %1$d configuration files; all are readable</string>
     <string name="data_recovery_configuration_no_supported_repair">The configuration report has no repair operation that can be executed safely</string>
     <string name="data_recovery_configuration_changed_before_repair">Configuration file %1$s changed before repair, so the operation was stopped</string>
@@ -5576,6 +5577,8 @@
     <string name="backup_format_html_desc">Web format, suitable for viewing in browsers</string>
     <string name="backup_format_txt">Plain Text</string>
     <string name="backup_format_txt_desc">Simple text format, easy to share</string>
+    <string name="backup_format_csv">CSV</string>
+    <string name="backup_format_csv_desc">Tabular format, suitable for data cleaning and migration</string>
     
     <!-- Import Format Selection -->
     <string name="backup_select_import_format">Select Import Format</string>
@@ -5909,7 +5912,7 @@
     <string name="autoglm_api_key_placeholder">Paste your Zhipu API Key here</string>
     <string name="autoglm_one_click_button">One-Click AutoGLM Config</string>
     <string name="autoglm_status_running">Running one-click configuration, please wait...</string>
-    <string name="autoglm_status_success">AutoGLM one-click configuration completed:\nModel: %1$s\nAPI Key: %2$s\nToolkit: AutoGLM\n\nYou can now use AutoGLM mode in the chat interface.</string>
+    <string name="autoglm_status_success">AutoGLM one-click configuration completed:\n- Created or updated the AutoGLM UI Controller model configuration (autoglm-phone, Zhipu)\n- Switched the \"UI Controller\" function to this configuration\n- Disabled Automatic_ui_base and enabled Automatic_ui_subagent\n\nYou can now use AutoGLM mode in the chat interface.</string>
     <string name="autoglm_status_error">One-click configuration failed: %1$s</string>
     <string name="autoglm_error_empty_api_key">Please fill in the Zhipu API Key first.</string>
 
@@ -7375,6 +7378,9 @@
 
     <!-- ToolPermissionSystem -->
     <string name="tool_permission_operation">%1$s Operation</string>
+    <string name="tool_permission_execution_denied">Tool execution permission denied.</string>
+    <string name="tool_permission_overlay_required_for_confirmation">Overlay permission is required to confirm tool execution.</string>
+    <string name="tool_permission_confirmation_timeout">Tool execution confirmation timed out.</string>
 
     <!-- MessageImageGenerator -->
     <string name="message_image_capture_failed">Image capture failed: %1$s</string>
@@ -8502,6 +8508,7 @@
     <string name="codex_usage_unavailable">Usage is temporarily unavailable</string>
     <string name="codex_reset_after_days">Resets in %1$d days</string>
     <string name="codex_reset_after_clock">Resets in %1$02d:%2$02d</string>
+    <string name="annual_report_entry_description">Open %1$d Annual Report</string>
     <string name="conversation_media_file_link">&lt;link type=&quot;file&quot; id=&quot;%1$s&quot; filename=&quot;%2$s&quot;&gt;PDF&lt;/link&gt;</string>
 
     <string name="package_market_origin_title">External Package Source Notice</string>
@@ -8576,4 +8583,24 @@
     <string name="thinking_config_placeholder_high_zh">e.g. high</string>
     <string name="thinking_config_write_path">Write path</string>
     <string name="thinking_config_placeholder_high">e.g. high</string>
+
+    <!-- Market & Plugin Auto-Translation -->
+    <string name="market_auto_translate">Auto-translate</string>
+    <string name="market_translate_action">Translate</string>
+    <string name="market_translating_label">Translating…</string>
+    <string name="market_translated_badge">Translated</string>
+    <string name="market_showing_original_badge">Original</string>
+    <string name="market_translated_show_original">Translated · Original</string>
+    <string name="market_original_show_translated">Original · Translated</string>
+    <string name="market_show_original_action">Show original</string>
+    <string name="market_show_translation_action">Show translation</string>
+    <string name="market_translate_failed_title">Translation failed</string>
+    <string name="market_translate_failed_retry">Translation failed · Retry</string>
+    <string name="market_translate_retry">Retry</string>
+    <string name="market_translate_error_no_api_key">No API key configured for the Translation model. Please configure the Translation model in Functional Model settings.</string>
+    <string name="market_translate_error_invalid_json">Translation model did not return valid JSON.</string>
+    <string name="market_translate_error_validation_failed">Translation validation failed: %1$s</string>
+    <string name="pkg_translate_metadata_action">Translate metadata</string>
+    <string name="pkg_translated_show_original">Translated · Show original</string>
+    <string name="pkg_original_show_translated">Original · Show translation</string>
 </resources>

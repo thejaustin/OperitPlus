@@ -317,6 +317,9 @@ private fun UnifiedMarketListPane(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val installStates by viewModel.installStates.collectAsState()
     val localInstallStates by viewModel.localInstallStates.collectAsState()
+    val autoTranslateEnabled by viewModel.autoTranslateEnabled.collectAsState()
+    val translations by viewModel.translations.collectAsState()
+    val isNonChineseLocale = remember(context) { viewModel.isNonChineseLocale() }
     val listScrollIndex by viewModel.listScrollIndex.collectAsState()
     val listScrollOffset by viewModel.listScrollOffset.collectAsState()
     BindMarketSearchToTopBar(
@@ -348,6 +351,9 @@ private fun UnifiedMarketListPane(
         onSortOptionChanged = viewModel::onSortOptionChanged,
         featuredOnly = featuredOnly,
         onFeaturedOnlyChanged = viewModel::onFeaturedOnlyChanged,
+        showAutoTranslateToggle = isNonChineseLocale,
+        autoTranslateEnabled = autoTranslateEnabled,
+        onAutoTranslateChanged = viewModel::setAutoTranslateEnabled,
         onRefresh = viewModel::loadEntries,
         onLoadMore = viewModel::loadMoreEntries,
         config = config,
@@ -367,7 +373,11 @@ private fun UnifiedMarketListPane(
                 installStates = installStates,
                 localInstallStates = localInstallStates,
                 onViewDetails = onOpenEntry,
-                onInstallEntry = viewModel::installEntry
+                onInstallEntry = viewModel::installEntry,
+                translationState = translations[entry.id.trim()],
+                canOfferTranslation = viewModel.shouldOfferTranslation(entry),
+                onTranslateEntry = viewModel::translateEntry,
+                onToggleOriginal = viewModel::toggleOriginal
             )
         }
     )
