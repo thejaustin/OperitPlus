@@ -42,3 +42,4 @@ worldbook
 qqbot
 thinking_guidance
 plan_mode
+stax_model_audit.js

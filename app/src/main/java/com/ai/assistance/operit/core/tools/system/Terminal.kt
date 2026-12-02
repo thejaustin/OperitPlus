@@ -63,13 +63,18 @@ class Terminal private constructor(private val context: Context) {
      * 初始化终端管理器
      */
     suspend fun initialize(): Boolean {
-        return terminalManager.initializeEnvironment()
+        val initialized = terminalManager.initializeEnvironment()
+        if (initialized) {
+            TerminalTimezoneSync.syncIfNeeded(this)
+        }
+        return initialized
     }
 
     /**
      * 销毁终端管理器
      */
     fun destroy() {
+        TerminalTimezoneSync.resetSyncState()
         terminalManager.cleanup()
     }
 
@@ -80,6 +85,7 @@ class Terminal private constructor(private val context: Context) {
         AppLogger.d(TAG, "Creating new terminal session and waiting for initialization")
         val newSession = terminalManager.createNewSession(title)
         AppLogger.d(TAG, "Session ${newSession.id} initialized successfully")
+        TerminalTimezoneSync.syncIfNeeded(this)
         return newSession.id
     }
     
