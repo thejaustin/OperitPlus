@@ -82,13 +82,25 @@ committing.
 - Not every CJK literal in Kotlin is UI. AI prompts and logs may be deliberately zh. Check before
   extracting.
 
-## Not decided yet. Ask before doing these
+## Fork Identity, CI, and Translation Architecture (Decided 2026-12-02)
 
-- Changing `applicationId` or the app name (affects side-by-side install with upstream and data
-  migration).
-- Release/versioning scheme and enabling Actions on the fork. The CI `main` push trigger and the
-  SSH-only `tools/hotbuild/OperitNightlyRelease` submodule need review first.
-- Runtime machine translation vs. translating at publish time (see AI_DEVLOG backlog).
+- **Side-by-side install identity**: `applicationId = "com.ai.assistance.operit.plus"` (while keeping
+  `namespace = "com.ai.assistance.operit"` so Kotlin imports stay upstream-compatible). App names are
+  overridden per buildType (`OperitPlus`, `OperitPlus Debug`, `OperitPlus Clone`, `OperitPlus Nightly`)
+  via `resValue` in `app/build.gradle.kts`, and `shortcuts.xml` is overlaid for `main`, `debug`, and
+  `clone`.
+- **Versioning & CI**: Base version tracks synced upstream (`1.12.2+2`) with `-p<N>` fork patch suffix
+  (`1.12.2+2-p1`). Rotation signing in `app/build.gradle.kts` is guarded on `APK_ROTATION_LINEAGE_FILE`,
+  `.github/workflows/android-build.yml` runs on `main` and `feat/*` (plus `workflow_dispatch`), and
+  `.github/workflows/operitplus-i18n-eval.yml` runs fast Python i18n + Stax offline eval checks.
+- **Translation architecture**: Both paths are implemented — explicit opt-in runtime Market &
+  installed-plugin translation overlay (`data/localization/`, backed by `FunctionType.TRANSLATION`,
+  persistent LRU cache, and Stax Tier-1 `TranslationHeuristics` post-validation; zero silent fallbacks,
+  never mutating source plugins) on the fork, plus an upstreamable publish-time auto-localization helper
+  in `OperitPlus-wt/feat-publish-auto-localize`.
+- **Stax Eval & Model Audit**: `tools/eval/` provides offline heuristics + Stax Apache-2.0 anchored
+  rubrics/SxS benchmarking (`python3 tools/eval/run_eval.py --offline`), and bundled
+  `stax_model_audit.js` provides on-device heuristics, autorater prompts, and SxS comparison tools.
 
 ## Environment and cross-project rules
 

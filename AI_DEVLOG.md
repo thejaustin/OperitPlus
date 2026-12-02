@@ -37,3 +37,29 @@
 - METADATA headers are Hjson, not JSON. A strict JSON parser falsely flags 8 bundled packages.
 - `CLAUDE.md` and `.claude` are upstream-gitignored. Track them on fork main with `git add -f`.
 - Device disk is ~2 GB free, so full local builds are out. CI is the compile gate.
+
+
+## 2026-12-02: Upstream sync, Stax eval suite, Market/Plugin auto-translation, Ubuntu TZ sync & OperitPlus branding
+
+**Done**
+- **Upstream sync (`main`)**: Merged `upstream/main` (`v1.12.2+2`, `7a39941b`) cleanly into fork `main` (`cfefea8d`), then cut fork feature branch `feat/operitplus-stax` and two clean `upstream/dev` PR worktrees (`OperitPlus-wt/fix-i18n-missing-en`, `OperitPlus-wt/feat-publish-auto-localize`).
+- **Stax 2-Tier Localization Eval & Guardrails (`feat/operitplus-stax`)**:
+  - Upgraded `scripts/dev/check_i18n.py` with printf/brace placeholder parity checks, leftover CJK checks in English strings/maps, `--strict`, and `--audit-kt` (1,195 Kotlin files scanned: 155 UI, 749 prompt, 2,044 log/internal CJK literals).
+  - Built `tools/eval/` (`heuristics.py`, `rubrics.py`, `golden_dataset.jsonl` with 40 ZH→EN cases + 16 synthetic bad candidates, `run_eval.py`, `README.md`) implementing Stax's Apache-2.0 6-part anchored rubrics (`0.0–1.0`) and Side-by-Side (SxS) A/B benchmarking with latency/token/cost tracking.
+- **Automated Market & Installed-Plugin Translation (`feat/operitplus-stax`)**:
+  - Added `data/localization/` (`TranslationHeuristics.kt`, `MarketTranslationCache.kt`, `MarketLocalizationService.kt`) using `EnhancedAIService.acquireAIServiceForFunction(FunctionType.TRANSLATION)`, a persistent 500-entry SHA-256 LRU cache, Stax Tier-1 post-validation, and explicit states (`Original`, `Translating`, `Translated(showingOriginal)`, `Failed(reason)` — zero silent fallbacks, source plugins untouched).
+  - Upgraded `FunctionalPrompts.kt` (`translationSystemPrompt/UserPrompt` + structured JSON `marketMetadataTranslation*`).
+  - Wired opt-in "Auto-translate" chip + per-card/detail "Translated · Original" toggle into `UnifiedMarketScreen`, `UnifiedMarketDetailEntryScreen`, and `PackageDetailsDialog`.
+- **Ubuntu PRoot Timezone Sync & Stax Model-Audit Package (`feat/operitplus-stax`, for `@BuddhaDiedLaughing` ShizukuPlus#628)**:
+  - Added `TerminalTimezoneSync.kt` hooked into `Terminal.kt` (`initialize()`, `createSession()`, `destroy()`) to idempotently sync Android's validated `TimeZone.getDefault().id` into PRoot (`TZ`, `/etc/profile.d/operitplus-tz.sh` or `~/.bashrc`, `/etc/localtime`, `/etc/timezone`).
+  - Added bundled `stax_model_audit.js` (also mirrored to `examples/stax_model_audit.js` + `tools/example_packages/packages_whitelist.txt`) with full `en`/`zh` `LocalizedText` and 3 tools: `check_response_heuristics`, `build_audit_rubric`, `build_sxs_comparison_prompt`.
+- **OperitPlus Side-by-Side Identity, Branding & Fork CI (`feat/operitplus-stax`)**:
+  - Set `applicationId = "com.ai.assistance.operit.plus"` (keeping `namespace = "com.ai.assistance.operit"`), `versionName = "1.12.2+2-p1"`, per-buildType `OperitPlus*` app names, and `shortcuts.xml` targetPackage overlays for `main`, `debug`, and `clone`.
+  - Guarded rotation signing in `app/build.gradle.kts` on `APK_ROTATION_LINEAGE_FILE`, enabled `feat/*` builds in `.github/workflows/android-build.yml`, and added `.github/workflows/operitplus-i18n-eval.yml`.
+- **Upstreamable PR worktrees (off `upstream/dev`)**:
+  - `OperitPlus-wt/fix-i18n-missing-en`: fixed all 5 missing-`en` maps (`automatic_ui_subagent.js`/`.ts`, `context_limiter_c/manifest.json`), filled all 7 missing `values-en` keys (`100.0%` coverage), fixed `autoglm_status_success` placeholder mismatch, and extracted all 18 hardcoded Chinese UI strings in `ui/features/packages/`. (Synced the 5 missing-`en` maps, 7 missing `values-en` keys, and `autoglm_status_success` fix into `feat/operitplus-stax` as well.)
+  - `OperitPlus-wt/feat-publish-auto-localize`: added `PublishMetadataLocalizationHelper.kt` + locale-aware `FunctionalPrompts.translation*` wired into both `RepoMarketPublishScreen` and `ArtifactPublishScreen`.
+
+**Next**
+- Push `feat/operitplus-stax` (once user approves) to run GitHub Actions (`android-build.yml` + `operitplus-i18n-eval.yml`) as the full Kotlin/NDK compile gate, then test side-by-side install alongside upstream Operit.
+- Open upstream PRs against `AAswordman/Operit:dev` from `fix/i18n-missing-en` and `feat/publish-auto-localize` once user approves pushing.

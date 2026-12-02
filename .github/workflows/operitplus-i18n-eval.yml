@@ -1,0 +1,58 @@
+name: OperitPlus i18n & Eval Gate
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feat/*']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: operitplus-i18n-eval-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  i18n-and-eval:
+    name: i18n & Stax Offline Eval
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --no-cache-dir hjson
+
+      - name: Run i18n & metadata checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/dev/check.sh
+
+      - name: Validate bundled Stax JS package syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check app/src/main/assets/packages/stax_model_audit.js
+
+      - name: Run Stax offline evaluation suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/eval/run_eval.py --offline

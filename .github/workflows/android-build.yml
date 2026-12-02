@@ -12,9 +12,10 @@ on:
           - assembleDebug
           - ':app:assembleNightly'
           - ':app:assembleClone'
+          - ':app:assembleRelease'
           - ':app:bundleRelease'
   push:
-    branches: [main]
+    branches: [main, 'feat/*']
     paths:
       - .github/workflows/android-build.yml
       - .gitmodules
@@ -42,6 +43,7 @@ on:
       - terminal
       - tools/native_ripgrep/**
       - tools/packages_whitelist.txt
+      - tools/example_packages/packages_whitelist.txt
       - tools/example_packages/sync_example_packages.py
       - web-chat/**
       - annual-report/**
@@ -198,7 +200,13 @@ jobs:
       - name: Build bundled ToolPkg packages
         run: |
           npm run build:examples:github
+          if [ -f app/src/main/assets/packages/stax_model_audit.js ]; then
+            cp app/src/main/assets/packages/stax_model_audit.js "$RUNNER_TEMP/stax_model_audit.js"
+          fi
           python3 tools/example_packages/sync_example_packages.py --no-hot-reload
+          if [ -f "$RUNNER_TEMP/stax_model_audit.js" ]; then
+            cp "$RUNNER_TEMP/stax_model_audit.js" app/src/main/assets/packages/stax_model_audit.js
+          fi
 
       - name: Configure Android SDK
         shell: bash

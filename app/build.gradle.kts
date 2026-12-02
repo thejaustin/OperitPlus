@@ -394,11 +394,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ai.assistance.operit"
+        applicationId = "com.ai.assistance.operit.plus"
         minSdk = 26
         targetSdk = 34
         versionCode = 53
-        versionName = "1.12.2+2"
+        versionName = "1.12.2+2-p1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -431,11 +431,12 @@ android {
             if (releaseSigningConfig != null) {
                 signingConfig = releaseSigningConfig
             }
+            resValue("string", "app_name", "OperitPlus")
         }
         debug {
             applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("debug")
-            resValue("string", "app_name", "Operit Debug")
+            resValue("string", "app_name", "OperitPlus Debug")
         }
         create("clone") {
             initWith(getByName("debug"))
@@ -444,7 +445,7 @@ android {
                 signingConfig = releaseSigningConfig
             }
             matchingFallbacks += listOf("debug")
-            resValue("string", "app_name", "Operit Clone")
+            resValue("string", "app_name", "OperitPlus Clone")
         }
         create("nightly") {
             isMinifyEnabled = false
@@ -458,6 +459,7 @@ android {
             }
             matchingFallbacks += listOf("release")
             signingConfig = signingConfigs.getByName("debug")
+            resValue("string", "app_name", "OperitPlus Nightly")
         }
     }
     applicationVariants.all {
@@ -552,12 +554,17 @@ val signRotatedNightlyApk by tasks.registering {
     }
 }
 
-tasks.matching { it.name == "assembleRelease" }.configureEach {
-    finalizedBy(signRotatedReleaseApk)
-}
+val hasApkRotationLineage =
+    localProperties.getProperty("APK_ROTATION_LINEAGE_FILE")?.isNotBlank() == true
 
-tasks.matching { it.name == "assembleNightly" }.configureEach {
-    finalizedBy(signRotatedNightlyApk)
+if (hasApkRotationLineage) {
+    tasks.matching { it.name == "assembleRelease" }.configureEach {
+        finalizedBy(signRotatedReleaseApk)
+    }
+
+    tasks.matching { it.name == "assembleNightly" }.configureEach {
+        finalizedBy(signRotatedNightlyApk)
+    }
 }
 
 tasks.named("preBuild") {
