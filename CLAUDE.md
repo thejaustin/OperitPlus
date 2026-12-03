@@ -11,27 +11,16 @@ Read `AI_DEVLOG.md` at session start and update it before ending a session.
 Upstream's `AGENTS.md` (Chinese) is binding too. Its rules are restated in English below. **Never edit
 upstream's `AGENTS.md`**, because every sync would conflict.
 
-## Branch model: keep divergence minimal and upstream by default
+## Branch model: fork-only development, pull from upstream
 
 | Branch | Base | Contains |
 |--------|------|----------|
-| `main` (fork) | `upstream/main` + merges | Fork-only files (this file, `AI_DEVLOG.md`, `scripts/dev/`, `.claude/`) and Plus-only features |
-| `feat/… fix/… docs/… ci/… refactor/… test/…` | **`upstream/dev`** | Work meant for an upstream PR. No fork-only files |
+| `main` (fork) | `upstream/main` + merges | All OperitPlus features, localization work, and fork-only tooling (`CLAUDE.md`, `AI_DEVLOG.md`, `scripts/dev/`, `tools/eval/`, `.claude/`) |
+| `feat/… fix/…` | fork `main` | Feature/fix branches targeting **`thejaustin/OperitPlus:main`** |
 
-- Most localization work (adding `en` to plugin metadata, filling `values-*` gaps, extracting hardcoded
-  strings) is upstreamable. **Default to an upstream PR branch.** Only keep a change fork-only when
-  upstream wouldn't want it.
-- Cut PR branches with `bash scripts/dev/pr-branch.sh feat/short-name`. It creates a **git worktree** at
-  `~/projects/OperitPlus-wt/feat-short-name` from `upstream/dev` and enforces upstream's naming. Upstream
-  PRs target **`dev`**, not `main`, and use their PR template. Don't put agent/model/person names in
-  branch names (upstream rule).
-- **Never `git switch` the main checkout to a PR branch.** Fork-only files don't exist on `upstream/dev`,
-  so switching deletes CLAUDE.md, the hook, and `scripts/dev/` from the working tree. Use the worktree,
-  and run the checker there as `bash ~/projects/OperitPlus/scripts/dev/check.sh` (it checks the cwd's repo).
-- Each worktree is ~150 MB and disk is tight. Remove it once the PR merges:
-  `git worktree remove ../OperitPlus-wt/<dir> && git branch -d <name>`.
-- Never cut a PR branch from fork `main`, or fork tooling leaks into the PR.
-- Sync with `bash scripts/dev/sync-upstream.sh`. It merges and never rebases fork `main`.
+- **Fork-only workflow:** OperitPlus pulls updates *from* `AAswordman/Operit` and develops/closes issues & PRs inside **`thejaustin/OperitPlus`**. Do **NOT** open PRs against `AAswordman/Operit` unless the user explicitly asks to upstream a specific change.
+- Sync with `bash scripts/dev/sync-upstream.sh`. It merges `upstream/main` into fork `main` and never rebases fork `main`.
+- Keep divergence clean and modular so future `sync-upstream.sh` merges stay painless.
 - `CLAUDE.md` and `.claude` are in upstream's `.gitignore`. On fork `main` they are tracked via
   `git add -f`. Don't edit `.gitignore` to change that.
 
@@ -93,11 +82,12 @@ committing.
   (`1.12.2+2-p1`). Rotation signing in `app/build.gradle.kts` is guarded on `APK_ROTATION_LINEAGE_FILE`,
   `.github/workflows/android-build.yml` runs on `main` and `feat/*` (plus `workflow_dispatch`), and
   `.github/workflows/operitplus-i18n-eval.yml` runs fast Python i18n + Stax offline eval checks.
-- **Translation architecture**: Both paths are implemented — explicit opt-in runtime Market &
-  installed-plugin translation overlay (`data/localization/`, backed by `FunctionType.TRANSLATION`,
-  persistent LRU cache, and Stax Tier-1 `TranslationHeuristics` post-validation; zero silent fallbacks,
-  never mutating source plugins) on the fork, plus an upstreamable publish-time auto-localization helper
-  in `OperitPlus-wt/feat-publish-auto-localize`.
+- **Translation architecture**: Both paths are implemented directly on fork `main` — explicit opt-in
+  runtime Market & installed-plugin translation overlay (`data/localization/`, backed by
+  `FunctionType.TRANSLATION`, persistent LRU cache, and Stax Tier-1 `TranslationHeuristics`
+  post-validation; zero silent fallbacks, never mutating source plugins), plus the publish-time
+  auto-localization helper (`PublishMetadataLocalizationHelper.kt`) in `RepoMarketPublishScreen` and
+  `ArtifactPublishScreen`.
 - **Stax Eval & Model Audit**: `tools/eval/` provides offline heuristics + Stax Apache-2.0 anchored
   rubrics/SxS benchmarking (`python3 tools/eval/run_eval.py --offline`), and bundled
   `stax_model_audit.js` provides on-device heuristics, autorater prompts, and SxS comparison tools.

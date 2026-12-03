@@ -63,3 +63,8 @@
 **Next**
 - Push `feat/operitplus-stax` (once user approves) to run GitHub Actions (`android-build.yml` + `operitplus-i18n-eval.yml`) as the full Kotlin/NDK compile gate, then test side-by-side install alongside upstream Operit.
 - Open upstream PRs against `AAswordman/Operit:dev` from `fix/i18n-missing-en` and `feat/publish-auto-localize` once user approves pushing.
+
+
+## 2026-12-03: Fork-only consolidation on `main`
+- Clarified workflow with user: OperitPlus pulls from upstream and keeps all PRs/issues inside `thejaustin/OperitPlus` (closed accidental upstream PRs `AAswordman/Operit#1535` and `#1536`).
+- Cherry-picked all remaining i18n UI extractions (`fix/i18n-missing-en`) and the publish-time metadata translator (`feat/publish-auto-localize`) directly onto fork `main`, resolved `strings.xml` + `FunctionalPrompts.kt` overlaps cleanly, updated `CLAUDE.md` and `README.md`, and removed the temporary `OperitPlus-wt/*` worktrees.
