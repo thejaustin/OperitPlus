@@ -1,18 +1,55 @@
 <h1 align="center">
-  <img src="app/src/main/assets/logo.svg" width="48" height="48" align="absmiddle" alt=""> Operit AI
+  <img src="app/src/main/assets/logo.svg" width="48" height="48" align="absmiddle" alt=""> OperitPlus
 </h1>
 
 <div align="center">
-  <a href="README.zh-CN.md">中文</a> | <span>English</span>
+  <strong>Localization-first, quality-of-life fork of <a href="https://github.com/AAswordman/Operit">AAswordman/Operit</a></strong>
   <br>
-  <img src="https://img.shields.io/github/last-commit/AAswordman/Operit" alt="Last Commit">
+  <a href="README.zh-CN.md">中文 (Upstream)</a> | <span>English</span>
+  <br>
+  <a href="https://github.com/thejaustin/OperitPlus"><img src="https://img.shields.io/github/last-commit/thejaustin/OperitPlus" alt="OperitPlus Last Commit"></a>
+  <a href="https://github.com/thejaustin/OperitPlus/actions/workflows/android-build.yml"><img src="https://github.com/thejaustin/OperitPlus/actions/workflows/android-build.yml/badge.svg" alt="Android Build"></a>
+  <a href="https://github.com/thejaustin/OperitPlus/actions/workflows/operitplus-i18n-eval.yml"><img src="https://github.com/thejaustin/OperitPlus/actions/workflows/operitplus-i18n-eval.yml/badge.svg" alt="OperitPlus i18n & Eval Gate"></a>
   <img src="https://img.shields.io/badge/Platform-Android_8.0%2B-brightgreen.svg" alt="Platform">
-  <a href="https://github.com/AAswordman/Operit/releases/latest"><img src="https://img.shields.io/github/v/release/AAswordman/Operit" alt="Latest Release"></a>
-  <a href="https://github.com/AAswordman/Operit/stargazers"><img src="https://img.shields.io/github/stars/AAswordman/Operit" alt="GitHub Stars"></a>
+  <a href="https://github.com/AAswordman/Operit/releases/latest"><img src="https://img.shields.io/badge/Upstream-Operit_v1.12.2%2B2-blue.svg" alt="Upstream Base"></a>
   <br>
-  <a href="https://operit.app/"><img src="https://img.shields.io/badge/📖-User_Guide-blue.svg" alt="User Guide"></a>
+  <a href="https://operit.app/"><img src="https://img.shields.io/badge/📖-Upstream_User_Guide-blue.svg" alt="User Guide"></a>
   <a href="docs/doc-src/dev-core/CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributions-welcome-brightgreen.svg" alt="Contributions Welcome"></a>
 </div>
+
+---
+
+## ✨ What's Different in OperitPlus vs. Upstream Operit
+
+**OperitPlus** tracks [AAswordman/Operit](https://github.com/AAswordman/Operit) closely (currently synced to upstream `v1.12.2+2`) with minimal divergence, focusing on **English-first localization**, **automated translation of the mostly Chinese marketplace/plugin ecosystem**, **deterministic + LLM-as-a-judge evaluation guardrails**, and **mobile quality-of-life fixes**. Upstream-friendly fixes are maintained on clean `upstream/dev` PR branches so improvements flow back upstream.
+
+| Area | Upstream Operit | OperitPlus |
+|------|-----------------|------------|
+| **Package ID & Side-by-Side Install** | `com.ai.assistance.operit` (`Operit AI`) | `com.ai.assistance.operit.plus` (`OperitPlus` / `Debug` / `Clone` / `Nightly`) with matching `shortcuts.xml` overlays — installs cleanly alongside upstream Operit |
+| **Marketplace & Plugin Translation** | Plain Chinese strings on most community `MarketV2Entry` listings; missing-locale `LocalizedText` falls back to Chinese | Opt-in **Auto-translate** toggle + explicit **"Translated · Show original"** controls across Market browse cards, detail pages, and installed package dialogs using `FunctionType.TRANSLATION`, a persistent 500-entry SHA-256 LRU cache, and deterministic post-validation (source plugin files untouched; zero silent fallbacks) |
+| **Publish-Time Auto-Localization** | Manual metadata entry | Upstreamable one-tap **Translate metadata** helper (`feat/publish-auto-localize`) for `RepoMarketPublishScreen` and `ArtifactPublishScreen` with preview, undo, and placeholder-safe prompts |
+| **English Coverage & Bundled Packages** | Occasional missing `values-en` keys, missing `en` plugin metadata maps, and hardcoded Chinese UI literals | **100.0% `values-en` coverage** (`7792/7792`), zero missing-`en` bundled package/manifest maps (`automatic_ui_subagent.js`, `examples/context_limiter_c/manifest.json`), `autoglm_status_success` placeholder fix, and extracted Package/Market UI strings (`fix/i18n-missing-en`) |
+| **Translation & Prompt Evaluation** | Manual spot checks + `tools/string/` scripts | **Stax-inspired 2-tier eval & i18n gate**: upgraded `scripts/dev/check_i18n.py` (placeholder parity, CJK leakage, `--audit-kt` UI-vs-prompt classifier), `tools/eval/` (40-case golden ZH→EN dataset, zero-cost heuristics, 6-part anchored `0.0–1.0` autorater rubrics, Pairwise SxS A/B runner with latency/token/cost telemetry), and CI workflow `.github/workflows/operitplus-i18n-eval.yml` |
+| **Ubuntu PRoot Clock / Timezone** | PRoot environment does not inherit Android's timezone (defaults to UTC / China time) | Automatic, idempotent **Ubuntu PRoot timezone sync** (`TerminalTimezoneSync`) propagating Android's validated `TimeZone.getDefault().id` into `TZ`, `/etc/profile.d/operitplus-tz.sh` (or `~/.bashrc`), `/etc/localtime`, and `/etc/timezone` on terminal init/session start |
+| **Model Output Auditing / Second Opinion** | Manual re-prompting | Bundled bilingual **`stax_model_audit.js`** package with deterministic response heuristics (`check_response_heuristics`), anchored autorater prompts (`build_audit_rubric`), and Side-by-Side comparison prompts (`build_sxs_comparison_prompt`) to audit/sanity-check cheaper primary models (e.g., DeepSeek) |
+| **Fork CI & Signing** | `assembleRelease` / `assembleNightly` require upstream's private V3 rotation lineage | Rotation signing guarded on `APK_ROTATION_LINEAGE_FILE`, `feat/*` Android builds enabled in `.github/workflows/android-build.yml`, plus fast i18n/eval CI gate |
+
+---
+
+## 🙏 Acknowledgments & Idea Origins
+
+OperitPlus exists because of generous community feedback, real-world testing, and open-source inspiration:
+
+- **[@BuddhaDiedLaughing](https://github.com/BuddhaDiedLaughing)** — Huge thank-you for sparking the idea for OperitPlus, championing how capable Operit is for global users, and sharing the concrete workflow pain points that shaped this fork:
+  - First suggesting *"a polished Operit fork with better English localization"* in [thejaustin/ShizukuPlus#488 (comment)](https://github.com/thejaustin/ShizukuPlus/issues/488#issuecomment-5748472270) and pushing us to dive into Operit ([follow-up](https://github.com/thejaustin/ShizukuPlus/issues/488#issuecomment-5754963213)).
+  - Detailing the **automated plugin/marketplace translation** need, **out-of-the-box Ubuntu PRoot clock/timezone localization**, **side-by-side migration**, and **sanity-checking / auditing cheaper models like DeepSeek** in [thejaustin/ShizukuPlus#628](https://github.com/thejaustin/ShizukuPlus/issues/628) ([wishlist & workflow notes](https://github.com/thejaustin/ShizukuPlus/issues/628#issuecomment-6397227903), [model auditing discussion](https://github.com/thejaustin/ShizukuPlus/issues/628#issuecomment-6405151147)).
+  - Real-world Operit + Shizuku+ privileged daemon & testing feedback in [thejaustin/ShizukuPlus#531](https://github.com/thejaustin/ShizukuPlus/issues/531) and [thejaustin/ShizukuPlus#526](https://github.com/thejaustin/ShizukuPlus/issues/526).
+- **[Google Labs — Stax (`google-labs-code/stax`)](https://github.com/google-labs-code/stax)** *(Apache-2.0)* — Inspiration for the 2-tier deterministic-heuristic + LLM-as-a-judge evaluation pattern, discrete anchored 6-part autorater rubrics (`0.0 / 0.25 / 0.5 / 0.75 / 1.0`), and Side-by-Side (SxS) A/B benchmarking adapted in `tools/eval/`, `TranslationHeuristics.kt`, and `stax_model_audit.js`.
+- **[@AAswordman](https://github.com/AAswordman) & the [Operit Contributors](https://github.com/AAswordman/Operit/graphs/contributors)** — Creators of upstream **Operit AI**. Everything below describes the upstream Operit platform that OperitPlus builds on.
+
+---
+
+<h2 align="center">Upstream Operit AI Overview</h2>
 
 <div align="center">
   <a href="https://trendshift.io/repositories/14027?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-14027" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/14027" alt="AAswordman/Operit | Trendshift" width="250" height="55"/></a>
